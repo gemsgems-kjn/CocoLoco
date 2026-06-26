@@ -115,16 +115,44 @@ def cargar_datos() -> pd.DataFrame:
         df["resultado"] = pd.Series(dtype="object")
     if "nivel" not in df.columns:
         df["nivel"] = pd.Series(dtype="float64")
+    if "colores_correctos" not in df.columns:
+        df["colores_correctos"] = pd.Series(dtype="float64")
+    if "total_colores" not in df.columns:
+        df["total_colores"] = pd.Series(dtype="float64")
+    if "tiempo_reaccion_segundos" not in df.columns and "tiempo_reaccion" not in df.columns:
+        df["tiempo_reaccion_segundos"] = pd.Series(dtype="float64")
 
     return df
 
 
-def calcular_metricas(df: pd.DataFrame) -> tuple[int, int, int, float]:
+def calcular_metricas(df: pd.DataFrame) -> tuple[int, int, int, float, float, float]:
     total = int(len(df))
     aciertos = int(len(df[df["resultado"] == "CORRECTO"]))
     errores = int(len(df[df["resultado"] == "INCORRECTO"]))
-    precision = round((aciertos / total) * 100, 2) if total > 0 else 0.0
-    return total, aciertos, errores, precision
+
+    if "colores_correctos" in df.columns and "total_colores" in df.columns:
+        colores_correctos = pd.to_numeric(df["colores_correctos"], errors="coerce")
+        total_colores = pd.to_numeric(df["total_colores"], errors="coerce")
+        valid = pd.notna(colores_correctos) & pd.notna(total_colores) & (total_colores > 0)
+        if valid.any():
+            precision = round((colores_correctos[valid].sum() / total_colores[valid].sum()) * 100, 2)
+        else:
+            precision = round((aciertos / total) * 100, 2) if total > 0 else 0.0
+    else:
+        precision = round((aciertos / total) * 100, 2) if total > 0 else 0.0
+
+    reaction_col = "tiempo_reaccion_segundos" if "tiempo_reaccion_segundos" in df.columns else "tiempo_reaccion" if "tiempo_reaccion" in df.columns else None
+    if reaction_col is not None:
+        tiempos = pd.to_numeric(df[reaction_col], errors="coerce").dropna()
+        tiempo_reaccion = round(float(tiempos.mean()), 2) if not tiempos.empty else 0.0
+    else:
+        tiempo_reaccion = 0.0
+
+    penalizacion_errores = errores * 10
+    penalizacion_demora = max(0.0, (tiempo_reaccion - 2.0) * 2.0)
+    puntaje_total = round(precision - penalizacion_errores - penalizacion_demora, 2)
+
+    return total, aciertos, errores, precision, tiempo_reaccion, puntaje_total
 
 
 def obtener_estado(precision: float) -> tuple[str, str, str]:
@@ -147,12 +175,16 @@ def render_header() -> None:
     )
 
 
-def render_kpis(total: int, aciertos: int, errores: int, precision: float) -> None:
+def render_kpis(total: int, aciertos: int, errores: int, precision: float, tiempo_reaccion: float, puntaje_total: float) -> None:
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("📋 Evaluaciones", total)
     col2.metric("✅ Correctas", aciertos)
     col3.metric("⚠️ Errores", errores)
     col4.metric("🎯 Precisión", f"{precision:.2f}%")
+
+    col5, col6 = st.columns(2)
+    col5.metric("⏱️ Tiempo de reacción", f"{tiempo_reaccion:.2f} s")
+    col6.metric("🏁 Puntaje total", f"{puntaje_total:.2f}")
 
 
 def render_estado(precision: float) -> None:
@@ -162,7 +194,9 @@ def render_estado(precision: float) -> None:
         f"""
         <div class='card'>
             <b>Diagnóstico estimado:</b> <span style='color:{color}; font-weight:700'>{estado}</span><br>
-            <b>Interpretación:</b> Basado en desempeño de memoria auditiva y consistencia de patrones MFCC + DTW<br>
+            <b>Precisión:</b> colores correctos en orden / total de colores × 100<br>
+            <b>Tiempo de reacción:</b> tiempo desde que termina el estímulo hasta que inicia la respuesta verbal<br>
+            <b>Puntaje total:</b> precisión menos penalización por errores y demora<br>
             <b>Recomendación:</b> {recomendacion}
         </div>
         """,
@@ -188,7 +222,7 @@ def render_historial(df: pd.DataFrame) -> None:
     st.dataframe(df, use_container_width=True, hide_index=True)
 
 
-def render_sidebar(total: int, precision: float) -> None:
+def render_sidebar(total: int, precision: float, tiempo_reaccion: float, puntaje_total: float) -> None:
     st.sidebar.title("🧾 Ficha del paciente")
     st.sidebar.markdown(
         """
@@ -202,6 +236,8 @@ def render_sidebar(total: int, precision: float) -> None:
     )
     st.sidebar.divider()
     st.sidebar.metric("Precisión global", f"{precision:.1f}%")
+    st.sidebar.metric("Tiempo de reacción", f"{tiempo_reaccion:.2f} s")
+    st.sidebar.metric("Puntaje total", f"{puntaje_total:.2f}")
     st.sidebar.metric("Total evaluaciones", total)
 
 
@@ -211,16 +247,16 @@ def main() -> None:
     render_header()
 
     df = cargar_datos()
-    total, aciertos, errores, precision = calcular_metricas(df)
+    total, aciertos, errores, precision, tiempo_reaccion, puntaje_total = calcular_metricas(df)
 
-    render_kpis(total, aciertos, errores, precision)
+    render_kpis(total, aciertos, errores, precision, tiempo_reaccion, puntaje_total)
     st.divider()
     render_estado(precision)
     st.divider()
     render_graficos(df)
     st.divider()
     render_historial(df)
-    render_sidebar(total, precision)
+    render_sidebar(total, precision, tiempo_reaccion, puntaje_total)
 
 
 if __name__ == "__main__":

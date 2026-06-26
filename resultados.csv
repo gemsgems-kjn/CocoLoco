@@ -1,6 +1,6 @@
-resultado,nivel
-CORRECTO,1
-CORRECTO,2
-INCORRECTO,3
-CORRECTO,4
-CORRECTO,5
+resultado,nivel,colores_correctos,total_colores,tiempo_reaccion_segundos
+CORRECTO,1,4,5,1.8
+CORRECTO,2,5,5,2.1
+INCORRECTO,3,3,5,3.4
+CORRECTO,4,4,5,1.6
+CORRECTO,5,5,5,2.0
