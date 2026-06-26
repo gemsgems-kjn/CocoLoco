@@ -1,25 +1,34 @@
-# 🎈 Blank app template
+# 🧠 CocoLoco
 
-A simple Streamlit app template for you to modify!
+Aplicación web en Streamlit para visualizar resultados de evaluación neurocognitiva con métricas, diagnóstico estimado y gráficos.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://blank-app-template.streamlit.app/)
+## 🚀 Ejecutar localmente
 
-### How to run it on your own machine
+### Opción 1: con uv
 
-Prerequisite: install `uv` if you don't already have it.
-
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+uv run streamlit run streamlit_app.py
 ```
-$ curl -LsSf https://astral.sh/uv/install.sh | sh
+
+### Opción 2: con pip
+
+```bash
+python -m pip install -r requirements.txt
+streamlit run streamlit_app.py
 ```
 
-1. Sync the dependencies
+## 📦 Archivos importantes
 
-   ```
-   $ uv sync
-   ```
+- [streamlit_app.py](streamlit_app.py): aplicación principal
+- [resultados.csv](resultados.csv): datos de ejemplo para mostrar gráficos y métricas
+- [requirements.txt](requirements.txt): dependencias necesarias
 
-2. Run the app
+## ☁️ Publicar en Streamlit Cloud
 
-   ```
-   $ uv run streamlit run streamlit_app.py
-   ```
+1. Sube este repositorio a GitHub.
+2. En Streamlit Cloud, conecta el repositorio.
+3. Selecciona [streamlit_app.py](streamlit_app.py) como archivo principal.
+4. Espera a que instale las dependencias desde [requirements.txt](requirements.txt).
+
