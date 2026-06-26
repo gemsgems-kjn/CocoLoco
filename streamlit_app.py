@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
@@ -173,25 +172,15 @@ def render_estado(precision: float) -> None:
 
 def render_graficos(df: pd.DataFrame) -> None:
     st.markdown("<div class='section-title'>📊 Análisis de respuestas</div>", unsafe_allow_html=True)
-    plt.style.use("seaborn-v0_8-whitegrid")
-    fig, ax = plt.subplots(figsize=(8, 4))
-    counts = df["resultado"].value_counts()
-    colors = ["#2e8b57", "#dc2626"]
-    counts.plot(kind="bar", ax=ax, color=colors[: len(counts)])
-    ax.set_title("Distribución de resultados clínicos")
-    ax.set_ylabel("Frecuencia")
-    ax.set_xlabel("Resultado")
-    ax.tick_params(axis="x", rotation=0)
-    st.pyplot(fig)
+
+    counts = df["resultado"].value_counts().reindex(["CORRECTO", "INCORRECTO"], fill_value=0)
+    counts_df = pd.DataFrame({"Frecuencia": counts})
+    st.bar_chart(counts_df, use_container_width=True)
 
     if "nivel" in df.columns and not df["nivel"].dropna().empty:
         st.markdown("<div class='section-title'>📈 Progresión cognitiva</div>", unsafe_allow_html=True)
-        fig2, ax2 = plt.subplots(figsize=(8, 4))
-        ax2.plot(df["nivel"], marker="o", linewidth=2.2, color="#4c7bd9")
-        ax2.set_title("Evolución de dificultad")
-        ax2.set_ylabel("Nivel alcanzado")
-        ax2.set_xlabel("Evaluación")
-        st.pyplot(fig2)
+        nivel_series = df["nivel"].dropna()
+        st.line_chart(nivel_series, use_container_width=True)
 
 
 def render_historial(df: pd.DataFrame) -> None:
